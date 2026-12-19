@@ -4,7 +4,7 @@ EJEMPLO 6 - CONCURRENCIA vs PARALELISMO, MEDIDO CON CRONOMETRO (Python)
 ================================================================================
 Asignatura : Inteligencia Artificial e Internet de las Cosas (2026-C-2)
 Profesor   : Luis Bessewell Feliz
-Estudiante : Cristian Carrera - Matricula [removed] - ITLA
+Estudiante : Cristian Carrera - ITLA
 
 Los ejemplos en Arduino demuestran los conceptos sobre un microcontrolador.
 Este los demuestra "en sentido general a nivel de programacion", en una PC,
@@ -211,7 +211,7 @@ if __name__ == "__main__":
     mp.freeze_support()   # necesario en Windows para ProcessPoolExecutor
     print("=" * 62)
     print(" CONCURRENCIA, PARALELISMO Y DISTRIBUCION - EVIDENCIA MEDIDA")
-    print(" Cristian Carrera - [removed] - ITLA - IA e IoT 2026-C-2")
+    print(" Cristian Carrera - ITLA - IA e IoT 2026-C-2")
     print("=" * 62)
     demostrar_espera()
     demostrar_calculo()

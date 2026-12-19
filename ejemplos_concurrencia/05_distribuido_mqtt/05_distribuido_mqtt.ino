@@ -3,7 +3,7 @@
   EJEMPLO 5 de 5 - PROGRAMACION DISTRIBUIDA: varios nodos, una sola aplicacion
   ============================================================================
   Placa: ESP32 DevKit (simulable en Wokwi)
-  Autor: Cristian Carrera [removed] - ITLA - IA e IoT 2026-C-2
+  Autor: Cristian Carrera - ITLA - IA e IoT 2026-C-2
 
   Los ejemplos 2, 3 y 4 repartieron el trabajo entre TAREAS de un mismo chip.
   Aqui se da el salto: el trabajo se reparte entre MAQUINAS DISTINTAS, que no
@@ -59,9 +59,9 @@
 #define MQTT_HOST   "test.mosquitto.org"
 #define MQTT_PORT   1883
 
-#define TOPICO_DATOS   "itla/[removed]/smartpower/nodos/" NODO_ID
-#define TOPICO_ESTADO  "itla/[removed]/smartpower/estado/" NODO_ID
-#define TOPICO_ORDENES "itla/[removed]/smartpower/ordenes"
+#define TOPICO_DATOS   "itla/smartpower-rd/nodos/" NODO_ID
+#define TOPICO_ESTADO  "itla/smartpower-rd/estado/" NODO_ID
+#define TOPICO_ORDENES "itla/smartpower-rd/ordenes"
 
 const uint8_t PIN_SENSOR = 34;
 const uint8_t PIN_LED    = 2;

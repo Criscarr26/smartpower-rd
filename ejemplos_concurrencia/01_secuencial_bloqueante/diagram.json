@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "author": "Cristian Carrera [removed] - ITLA",
+  "author": "Cristian Carrera - ITLA",
   "editor": "wokwi",
   "parts": [
     { "type": "wokwi-arduino-uno", "id": "uno", "top": 0, "left": 0, "attrs": {} },

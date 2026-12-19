@@ -1,6 +1,6 @@
 ﻿==============================================================
  CONCURRENCIA, PARALELISMO Y DISTRIBUCION - EVIDENCIA MEDIDA
- Cristian Carrera - [removed] - ITLA - IA e IoT 2026-C-2
+ Cristian Carrera - ITLA - IA e IoT 2026-C-2
 ==============================================================
 
 ==============================================================

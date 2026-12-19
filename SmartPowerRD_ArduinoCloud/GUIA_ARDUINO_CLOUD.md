@@ -40,7 +40,7 @@ El ESP32 no es una placa oficial de Arduino, así que entra como *dispositivo de
 
 1. En el menú lateral: **Devices** → **ADD** → **Third party device**.
 2. Tipo: **ESP32** → modelo: **DOIT ESP32 DEVKIT V1** (o el que tengas).
-3. Ponle nombre: `SmartPowerRD-[removed]`.
+3. Ponle nombre: `SmartPowerRD`.
 4. Arduino Cloud te mostrará el **Device ID** y la **Secret Key**.
 
 > ⚠️ **La Secret Key se muestra UNA SOLA VEZ.** Cópiala en ese momento. Si la

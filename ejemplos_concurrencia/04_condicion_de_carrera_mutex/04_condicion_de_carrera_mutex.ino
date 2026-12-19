@@ -3,7 +3,7 @@
   EJEMPLO 4 de 5 - CONDICION DE CARRERA Y SU CURA: EL MUTEX
   ============================================================================
   Placa: ESP32 DevKit (simulable en Wokwi)
-  Autor: Cristian Carrera [removed] - ITLA - IA e IoT 2026-C-2
+  Autor: Cristian Carrera - ITLA - IA e IoT 2026-C-2
 
   El error mas caro de la programacion concurrente no es que el programa se
   caiga: es que devuelva un numero equivocado sin avisar. Este sketch lo

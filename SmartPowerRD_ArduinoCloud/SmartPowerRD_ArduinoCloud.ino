@@ -4,7 +4,7 @@
   ============================================================================
   Asignatura : Inteligencia Artificial e Internet de las Cosas (2026-C-2)
   Profesor   : Luis Bessewell Feliz
-  Estudiante : Cristian Carrera - Matricula [removed]
+  Estudiante : Cristian Carrera
   Institucion: Instituto Tecnologico de Las Americas (ITLA)
   Placa      : ESP32 DevKit v1 / DevKit-C v4 (dispositivo de terceros en la nube)
   ----------------------------------------------------------------------------

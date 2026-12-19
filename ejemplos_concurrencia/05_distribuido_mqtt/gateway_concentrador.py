@@ -4,7 +4,7 @@ EJEMPLO 5 (parte 2) - EL CONCENTRADOR DEL SISTEMA DISTRIBUIDO
 ================================================================================
 Asignatura : Inteligencia Artificial e Internet de las Cosas (2026-C-2)
 Profesor   : Luis Bessewell Feliz
-Estudiante : Cristian Carrera - Matricula [removed] - ITLA
+Estudiante : Cristian Carrera - ITLA
 
 Este programa corre en la PC (o en un Raspberry Pi) y cierra el lazo del
 sistema distribuido: se suscribe a TODOS los nodos SmartPower, suma el consumo
@@ -42,7 +42,7 @@ import paho.mqtt.client as mqtt
 BROKER = "test.mosquitto.org"
 PUERTO = 1883
 
-BASE = "itla/[removed]/smartpower"
+BASE = "itla/smartpower-rd"
 TOPICO_DATOS = f"{BASE}/nodos/+"
 TOPICO_ESTADO = f"{BASE}/estado/+"
 TOPICO_ORDENES = f"{BASE}/ordenes"
@@ -151,7 +151,7 @@ def tablero(parar):
 def main():
     parar = threading.Event()
 
-    cliente = mqtt.Client(client_id="concentrador-[removed]")
+    cliente = mqtt.Client(client_id="concentrador-smartpower-rd")
     cliente.on_connect = al_conectar
     cliente.on_message = al_recibir
     cliente.connect(BROKER, PUERTO, keepalive=60)

@@ -5,7 +5,7 @@
   ============================================================================
   Asignatura : Inteligencia Artificial e Internet de las Cosas (2026-C-2)
   Profesor   : Luis Bessewell Feliz
-  Estudiante : Cristian Carrera - Matricula [removed]
+  Estudiante : Cristian Carrera
   Institucion: Instituto Tecnologico de Las Americas (ITLA)
   Placa      : ESP32 DevKit v1 / DevKit-C v4 (Arduino core 3.x)
   Version    : 2.0 - incorpora la retroalimentacion del facilitador
@@ -159,10 +159,10 @@
   #define WIFI_CANAL        6
   #define MQTT_SERVIDOR     "test.mosquitto.org"
   #define MQTT_PUERTO       1883
-  #define MQTT_CLIENTE_ID   "smartpower-rd-[removed]"
-  #define TOPICO_TELEMETRIA "itla/[removed]/smartpower/telemetria"
-  #define TOPICO_ALERTAS    "itla/[removed]/smartpower/alertas"
-  #define TOPICO_COMANDOS   "itla/[removed]/smartpower/comandos"
+  #define MQTT_CLIENTE_ID   "smartpower-rd-node"
+  #define TOPICO_TELEMETRIA "itla/smartpower-rd/telemetria"
+  #define TOPICO_ALERTAS    "itla/smartpower-rd/alertas"
+  #define TOPICO_COMANDOS   "itla/smartpower-rd/comandos"
 #endif
 
 // ---------------------------------------------------------------------------
@@ -740,7 +740,7 @@ void setup() {
   lcd.backlight();
   lcd.print("SmartPower RD 2.0");
   lcd.setCursor(0, 1);
-  lcd.print("[removed]");
+  lcd.print("ITLA");
 
   estado = {0, 0, 0, 0, 0, 0, 0, 0, RED_NORMAL, 0, 0, false, false};
 

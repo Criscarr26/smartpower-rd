@@ -3,7 +3,7 @@
   thingProperties.h — Declaracion de las variables de nube del "Thing"
   ============================================================================
   Proyecto   : SmartPower RD
-  Estudiante : Cristian Carrera - [removed] - ITLA
+  Estudiante : Cristian Carrera - ITLA
   Asignatura : IA e IoT 2026-C-2 - Prof. Luis Bessewell Feliz
   ----------------------------------------------------------------------------
   Arduino Cloud genera este archivo automaticamente a partir de las variables

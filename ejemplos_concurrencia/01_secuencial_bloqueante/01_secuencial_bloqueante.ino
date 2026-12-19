@@ -3,7 +3,7 @@
   EJEMPLO 1 de 5 - EL PROBLEMA: programacion secuencial bloqueante
   ============================================================================
   Placa: Arduino UNO (funciona igual en Wokwi)
-  Autor: Cristian Carrera [removed] - ITLA - IA e IoT 2026-C-2
+  Autor: Cristian Carrera - ITLA - IA e IoT 2026-C-2
 
   Este sketch NO es la solucion: es la demostracion del problema que la
   concurrencia viene a resolver. Se pide que el programa haga tres cosas:
