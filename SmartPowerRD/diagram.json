@@ -6,9 +6,9 @@
     { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
 
     { "type": "wokwi-potentiometer", "id": "potV1", "top": -320, "left": -300,
-      "attrs": { "value": "620" } },
+      "attrs": { "value": "462" } },
     { "type": "wokwi-potentiometer", "id": "potV2", "top": -180, "left": -300,
-      "attrs": { "value": "620" } },
+      "attrs": { "value": "462" } },
     { "type": "wokwi-potentiometer", "id": "potI1", "top": -40, "left": -300,
       "attrs": { "value": "300" } },
     { "type": "wokwi-potentiometer", "id": "potI2", "top": 100, "left": -300,

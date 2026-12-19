@@ -57,6 +57,35 @@ unprotected.
 Synchronization: a producer/consumer queue, a mutex over shared state, a binary semaphore to signal
 events, and `portMUX_TYPE` for the interrupt's critical section.
 
+## Checks
+
+Install the test dependency and check that the simulator's default inputs start in the normal voltage
+range and below the configured inverter limit:
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+The seven sketches were compiled with Arduino CLI 1.6.1 and finish without errors:
+
+| Sketch | Board | Core | Program storage |
+|---|---|---|---|
+| `01_secuencial_bloqueante` | Arduino Uno | `arduino:avr` 1.8.8 | 10 % |
+| `02_multitarea_cooperativa` | Arduino Uno | `arduino:avr` 1.8.8 | 11 % |
+| `03_hilos_freertos` | ESP32 | `esp32:esp32` 4.0.0 | 22 % |
+| `04_condicion_de_carrera_mutex` | ESP32 | `esp32:esp32` 4.0.0 | 22 % |
+| `05_distribuido_mqtt` | ESP32 | `esp32:esp32` 4.0.0 | 74 % |
+| `SmartPowerRD` | ESP32 | `esp32:esp32` 4.0.0 | 81 % |
+| `SmartPowerRD_ArduinoCloud` | ESP32 | `esp32:esp32` 4.0.0 | 92 % |
+
+```bash
+arduino-cli compile -b esp32:esp32:esp32 SmartPowerRD
+```
+
+Compiling does not replace a test on the board: the sensors, the relay and the transfer to an inverter have not been
+validated on physical hardware by these checks.
+
 ## Scope and safety
 
 - This is a course project meant to run in the Wokwi simulator, not a certified electrical installation.
