@@ -1,36 +1,36 @@
 /*
   ============================================================================
-  thingProperties.h — Declaracion de las variables de nube del "Thing"
+  thingProperties.h — Declaration of the "Thing" cloud variables
   ============================================================================
-  Proyecto   : SmartPower RD
-  Estudiante : Cristian Carrera - ITLA
-  Asignatura : IA e IoT 2026-C-2 - Prof. Luis Bessewell Feliz
+  Project    : SmartPower RD
+  Student    : Cristian Carrera - ITLA
+  Course     : AI and IoT 2026-C-2 - Prof. Luis Bessewell Feliz
   ----------------------------------------------------------------------------
-  Arduino Cloud genera este archivo automaticamente a partir de las variables
-  que se declaran en el panel web. Se incluye aqui escrito a mano por dos
-  razones: para que el proyecto se pueda leer completo sin tener que entrar a
-  la plataforma, y para documentar por que cada variable tiene la politica de
-  actualizacion que tiene.
+  Arduino Cloud generates this file automatically from the variables declared
+  in the web panel. It is included here written by hand for two reasons: so
+  the project can be read in full without logging into the platform, and to
+  document why each variable has the update policy it has.
 
   ----------------------------------------------------------------------------
-  POR QUE IMPORTA LA POLITICA DE ACTUALIZACION
+  WHY THE UPDATE POLICY MATTERS
   ----------------------------------------------------------------------------
-  Cada variable puede publicarse ON_CHANGE (cuando cambia mas de un delta) o
-  cada N segundos. Elegir mal esto es la forma mas facil de agotar la cuota
-  del plan gratuito y de saturar la red:
+  Each variable can be published ON_CHANGE (when it changes by more than a
+  delta) or every N seconds. Getting this wrong is the easiest way to use up
+  the free plan's quota and flood the network:
 
-    - Las magnitudes que varian todo el tiempo (voltaje, corriente) se envian
-      ON_CHANGE con una banda muerta, para no publicar ruido de medicion.
-    - El estado de la red se envia ON_CHANGE sin banda muerta: es el dato
-      critico y cada transicion debe llegar.
-    - Los acumulados (energia, cortes) se envian cada 30 s: no son urgentes.
-    - Los umbrales y el silenciador son READWRITE: el usuario los cambia
-      desde el tablero y el dispositivo obedece.
+    - Quantities that change all the time (voltage, current) are sent
+      ON_CHANGE with a dead band, so measurement noise is not published.
+    - The grid state is sent ON_CHANGE with no dead band: it is the critical
+      data point and every transition must arrive.
+    - The running totals (energy, outages) are sent every 30 s: they are not
+      urgent.
+    - The thresholds and the mute switch are READWRITE: the user changes them
+      from the dashboard and the device obeys.
 
   ----------------------------------------------------------------------------
-  COMO DECLARARLAS EN EL PANEL DE ARDUINO CLOUD
+  HOW TO DECLARE THEM IN THE ARDUINO CLOUD PANEL
   ----------------------------------------------------------------------------
-  En el Thing, boton "ADD VARIABLE", con estos tipos exactos:
+  In the Thing, "ADD VARIABLE" button, with these exact types:
 
     voltaje            float    Read Only    On change  (delta 0.5)
     corriente          float    Read Only    On change  (delta 0.1)
@@ -44,8 +44,6 @@
     umbralMaximo       float    Read & Write On change
   ============================================================================
 */
-
-#ifndef THING_PROPERTIES_H
 #define THING_PROPERTIES_H
 
 #include <ArduinoIoTCloud.h>
@@ -53,17 +51,17 @@
 #include "arduino_secrets.h"
 
 // ---------------------------------------------------------------------------
-// Identidad del dispositivo. El DEVICE_LOGIN_NAME es el "Device ID" que
-// aparece en la pestana Devices de Arduino Cloud (formato UUID).
+// Device identity. DEVICE_LOGIN_NAME is the "Device ID" shown
+// in the Devices tab of Arduino Cloud (UUID format).
 // ---------------------------------------------------------------------------
-const char DEVICE_LOGIN_NAME[] = "PEGAR-AQUI-EL-DEVICE-ID";
+const char DEVICE_LOGIN_NAME[] = "PASTE-THE-DEVICE-ID-HERE";
 const char DEVICE_KEY[]        = SECRET_DEVICE_KEY;
 const char SSID[]              = SECRET_SSID;
 const char PASS[]              = SECRET_OPTIONAL_PASS;
 
 // ---------------------------------------------------------------------------
-// Variables de nube. Son variables de C++ normales: el sketch les asigna un
-// valor y la biblioteca se encarga de sincronizarlas con el tablero web.
+// Cloud variables. They are normal C++ variables: the sketch assigns them a
+// value and the library takes care of syncing them with the web dashboard.
 // ---------------------------------------------------------------------------
 float  voltaje;
 float  corriente;
@@ -73,13 +71,13 @@ String estadoRed;
 int    cortesDetectados;
 int    minutosEnInversor;
 
-// Estas tres viajan en los dos sentidos: el tablero puede escribirlas.
+// These three travel both ways: the dashboard can write them.
 bool   silenciarAlarma;
 float  umbralMinimo;
 float  umbralMaximo;
 
-// Callbacks que la biblioteca invoca cuando el tablero cambia una variable.
-// Se definen en el sketch principal.
+// Callbacks the library invokes when the dashboard changes a variable.
+// They are defined in the main sketch.
 void onSilenciarAlarmaChange();
 void onUmbralMinimoChange();
 void onUmbralMaximoChange();
@@ -89,7 +87,7 @@ void initProperties() {
   ArduinoCloud.setBoardId(DEVICE_LOGIN_NAME);
   ArduinoCloud.setSecretDeviceKey(DEVICE_KEY);
 
-  // Solo lectura: el dispositivo informa, el tablero muestra.
+  // Read only: the device reports, the dashboard shows.
   ArduinoCloud.addProperty(voltaje,           READ, ON_CHANGE, NULL, 0.5);
   ArduinoCloud.addProperty(corriente,         READ, ON_CHANGE, NULL, 0.1);
   ArduinoCloud.addProperty(potencia,          READ, ON_CHANGE, NULL, 10.0);
@@ -98,14 +96,14 @@ void initProperties() {
   ArduinoCloud.addProperty(cortesDetectados,  READ, 30 * SECONDS);
   ArduinoCloud.addProperty(minutosEnInversor, READ, 30 * SECONDS);
 
-  // Lectura y escritura: el tablero manda, el dispositivo obedece.
+  // Read and write: the dashboard commands, the device obeys.
   ArduinoCloud.addProperty(silenciarAlarma, READWRITE, ON_CHANGE, onSilenciarAlarmaChange);
   ArduinoCloud.addProperty(umbralMinimo,    READWRITE, ON_CHANGE, onUmbralMinimoChange);
   ArduinoCloud.addProperty(umbralMaximo,    READWRITE, ON_CHANGE, onUmbralMaximoChange);
 }
 
-// Manejador de conexion WiFi. Para una placa con SIM o Ethernet se cambiaria
-// por GSMConnectionHandler o EthernetConnectionHandler sin tocar nada mas.
+// WiFi connection handler. For a board with a SIM or Ethernet it would be swapped
+// for GSMConnectionHandler or EthernetConnectionHandler without touching anything else.
 WiFiConnectionHandler ArduinoIoTPreferredConnection(SSID, PASS);
 
 #endif  // THING_PROPERTIES_H

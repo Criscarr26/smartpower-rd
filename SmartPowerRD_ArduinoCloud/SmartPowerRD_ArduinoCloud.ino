@@ -1,71 +1,73 @@
 /*
   ============================================================================
-  SmartPower RD — Version para ARDUINO CLOUD
+  SmartPower RD — ARDUINO CLOUD version
   ============================================================================
-  Asignatura : Inteligencia Artificial e Internet de las Cosas (2026-C-2)
-  Profesor   : Luis Bessewell Feliz
-  Estudiante : Cristian Carrera
-  Institucion: Instituto Tecnologico de Las Americas (ITLA)
-  Placa      : ESP32 DevKit v1 / DevKit-C v4 (dispositivo de terceros en la nube)
+  Course      : Artificial Intelligence and Internet of Things (2026-C-2)
+  Professor   : Luis Bessewell Feliz
+  Student     : Cristian Carrera
+  Institution : Instituto Tecnologico de Las Americas (ITLA)
+  Board       : ESP32 DevKit v1 / DevKit-C v4 (third-party device in the cloud)
   ----------------------------------------------------------------------------
-  QUE CAMBIA RESPECTO A LA VERSION MQTT
+  WHAT CHANGES COMPARED WITH THE MQTT VERSION
   ----------------------------------------------------------------------------
-  Esta es la misma solucion del proyecto, pero conectada a la plataforma
-  Arduino Cloud en lugar de a un broker MQTT propio. No cambia ni la logica de
-  proteccion ni la arquitectura de tareas: cambia UNICAMENTE la tarea de red.
+  This is the same project solution, but connected to the Arduino Cloud
+  platform instead of a self-run MQTT broker. Neither the protection logic
+  nor the task architecture changes: ONLY the network task changes.
 
-  Eso es, en si mismo, la demostracion de que la arquitectura estaba bien
-  planteada. Si las cinco tareas hubieran estado mezcladas en un solo loop(),
-  cambiar el transporte habria obligado a reescribir el programa entero. Al
-  estar aislada la responsabilidad de "comunicar", se sustituyo una sola tarea.
-
-  ----------------------------------------------------------------------------
-  POR QUE ArduinoCloud.update() OBLIGA A USAR TAREAS
-  ----------------------------------------------------------------------------
-  La biblioteca ArduinoIoTCloud exige que se llame a ArduinoCloud.update() de
-  forma frecuente. Esa llamada:
-
-      - negocia TLS con los servidores de Arduino (puede tardar SEGUNDOS),
-      - reconecta el WiFi si se cayo,
-      - sincroniza todas las variables de nube.
-
-  Es decir: es exactamente el tipo de operacion lenta e impredecible que no
-  puede compartir hilo con una rutina de proteccion electrica que debe
-  reaccionar en menos de 500 ms. Ponerla en el loop() principal, como hacen
-  los ejemplos introductorios, significa que durante una reconexion el sistema
-  deja de vigilar el voltaje.
-
-  Aqui vive en su propia tarea, anclada al Nucleo 0, junto al stack de WiFi.
-  El muestreo y el control siguen en el Nucleo 1 y no se enteran de nada.
+  That is, in itself, the proof that the architecture was well designed. If
+  the five tasks had been mixed into a single loop(), changing the transport
+  would have meant rewriting the whole program. Because the "communicate"
+  responsibility was isolated, only one task was replaced.
 
   ----------------------------------------------------------------------------
-  SEGURIDAD DE HILOS DE LAS VARIABLES DE NUBE
+  WHY ArduinoCloud.update() FORCES THE USE OF TASKS
   ----------------------------------------------------------------------------
-  La biblioteca ArduinoIoTCloud NO es segura entre hilos. Por eso se aplica
-  una regla estricta, y es la misma que ya usaba la version MQTT:
+  The ArduinoIoTCloud library requires ArduinoCloud.update() to be called
+  often. That call:
 
-      Las variables de nube (voltaje, corriente, estadoRed...) se escriben
-      UNICAMENTE desde la tarea de red, y su valor sale de una copia del
-      estado compartido tomada bajo mutex.
+      - negotiates TLS with Arduino's servers (it can take SECONDS),
+      - reconnects WiFi if it dropped,
+      - syncs all the cloud variables.
 
-  Ninguna otra tarea toca una variable de nube. Asi no hay dos hilos dentro
-  de la biblioteca al mismo tiempo, que es la condicion que la romperia.
+  In other words: it is exactly the kind of slow, unpredictable operation
+  that cannot share a thread with an electrical protection routine that has
+  to react in under 500 ms. Putting it in the main loop(), as the
+  introductory examples do, means that during a reconnect the system stops
+  watching the voltage.
+
+  Here it lives in its own task, pinned to Core 0, next to the WiFi stack.
+  Sampling and control stay on Core 1 and never notice a thing.
 
   ----------------------------------------------------------------------------
-  MONTAJE
+  THREAD SAFETY OF THE CLOUD VARIABLES
   ----------------------------------------------------------------------------
-  Identico al de la version MQTT (ver diagram.json de la carpeta SmartPowerRD):
+  The ArduinoIoTCloud library is NOT thread-safe. That is why a strict rule is
+  applied, the same one the MQTT version already used:
 
-     GPIO 34 .. sensor de voltaje   (ZMPT101B / potenciometro en simulacion)
-     GPIO 35 .. sensor de corriente (SCT-013-030 / potenciometro)
-     GPIO 26 .. rele de transferencia
-     GPIO 25 .. LED verde    - red electrica presente
-     GPIO 33 .. LED amarillo - operando desde el inversor
-     GPIO 32 .. LED rojo     - alarma
-     GPIO 27 .. zumbador
-     GPIO 14 .. boton de silencio (INPUT_PULLUP, con interrupcion)
-     GPIO 21/22 . LCD 16x2 I2C
+      The cloud variables (voltaje, corriente, estadoRed...) are written
+      ONLY from the network task, and their value comes from a copy of the
+      shared state taken under the mutex.
+
+  No other task touches a cloud variable. That way there are never two
+  threads inside the library at the same time, which is the condition that
+  would break it.
+
+  ----------------------------------------------------------------------------
+  WIRING
+  ----------------------------------------------------------------------------
+  Identical to the MQTT version (see diagram.json in the SmartPowerRD folder):
+
+     GPIO 34 .. voltage sensor  (ZMPT101B / potentiometer in simulation)
+     GPIO 35 .. current sensor  (SCT-013-030 / potentiometer)
+     GPIO 26 .. transfer relay
+     GPIO 25 .. green LED   - grid power present
+     GPIO 33 .. yellow LED  - running from the inverter
+     GPIO 32 .. red LED     - alarm
+     GPIO 27 .. buzzer
+     GPIO 14 .. mute button (INPUT_PULLUP, with interrupt)
+     GPIO 21/22 . 16x2 I2C LCD
   ============================================================================
+*/
 */
 
 #include <Wire.h>
@@ -73,7 +75,7 @@
 #include "thingProperties.h"
 
 // ---------------------------------------------------------------------------
-// 1. Pines y calibracion
+// 1. Pins and calibration
 // ---------------------------------------------------------------------------
 const uint8_t PIN_SENSOR_VOLTAJE   = 34;
 const uint8_t PIN_SENSOR_CORRIENTE = 35;
@@ -93,7 +95,7 @@ const TickType_t PERIODO_MUESTREO = pdMS_TO_TICKS(50);
 const TickType_t PERIODO_PANTALLA = pdMS_TO_TICKS(500);
 
 // ---------------------------------------------------------------------------
-// 2. Tipos
+// 2. Types
 // ---------------------------------------------------------------------------
 enum EstadoEnergia { RED_NORMAL, RED_ANORMAL, APAGON, MODO_INVERSOR };
 
@@ -119,7 +121,7 @@ struct EstadoSistema {
 };
 
 // ---------------------------------------------------------------------------
-// 3. Objetos de concurrencia y hardware
+// 3. Concurrency and hardware objects
 // ---------------------------------------------------------------------------
 QueueHandle_t     colaMuestras = NULL;
 SemaphoreHandle_t mutexEstado  = NULL;
@@ -135,30 +137,30 @@ portMUX_TYPE muxBoton = portMUX_INITIALIZER_UNLOCKED;
 TaskHandle_t hMuestreo, hControl, hPantalla, hNube;
 
 // ---------------------------------------------------------------------------
-// 4. Callbacks del tablero de Arduino Cloud
-//    Se ejecutan dentro de ArduinoCloud.update(), o sea, en la TAREA DE NUBE.
-//    Por eso escriben en el estado compartido tomando el mutex, igual que
-//    cualquier otra tarea. Un callback de nube no es codigo privilegiado.
+// 4. Arduino Cloud dashboard callbacks
+//    They run inside ArduinoCloud.update(), that is, in the CLOUD TASK.
+//    That is why they write to the shared state while holding the mutex, like
+//    any other task. A cloud callback is not privileged code.
 // ---------------------------------------------------------------------------
 void onSilenciarAlarmaChange() {
   if (xSemaphoreTake(mutexEstado, pdMS_TO_TICKS(100)) == pdTRUE) {
     estado.alarmaSilenciada = silenciarAlarma;
     xSemaphoreGive(mutexEstado);
   }
-  Serial.printf("[NUBE] El tablero %s la alarma\n",
-                silenciarAlarma ? "silencio" : "reactivo");
+  Serial.printf("[CLOUD] The dashboard %s the alarm\n",
+                silenciarAlarma ? "muted" : "re-enabled");
 }
 
 void onUmbralMinimoChange() {
-  Serial.printf("[NUBE] Nuevo umbral minimo: %.1f V\n", umbralMinimo);
+  Serial.printf("[CLOUD] New minimum threshold: %.1f V\n", umbralMinimo);
 }
 
 void onUmbralMaximoChange() {
-  Serial.printf("[NUBE] Nuevo umbral maximo: %.1f V\n", umbralMaximo);
+  Serial.printf("[CLOUD] New maximum threshold: %.1f V\n", umbralMaximo);
 }
 
 // ---------------------------------------------------------------------------
-// 5. Interrupcion del boton fisico de silencio
+// 5. Interrupt for the physical mute button
 // ---------------------------------------------------------------------------
 void IRAM_ATTR isrBotonSilencio() {
   static uint32_t ultima = 0;
@@ -172,7 +174,7 @@ void IRAM_ATTR isrBotonSilencio() {
 }
 
 // ---------------------------------------------------------------------------
-// 6. TAREA 1 — Muestreo            (Nucleo 1, prioridad 3)
+// 6. TASK 1 — Sampling            (Core 1, priority 3)
 // ---------------------------------------------------------------------------
 void tareaMuestreo(void *p) {
   TickType_t ultimoDespertar = xTaskGetTickCount();
@@ -194,8 +196,8 @@ void tareaMuestreo(void *p) {
 }
 
 // ---------------------------------------------------------------------------
-// 7. TAREA 2 — Control y proteccion   (Nucleo 1, prioridad 2)
-//    Usa los umbrales que llegan del tablero, con copia local bajo mutex.
+// 7. TASK 2 — Control and protection   (Core 1, priority 2)
+//    Uses the thresholds that come from the dashboard, with a local copy under the mutex.
 // ---------------------------------------------------------------------------
 void tareaControl(void *p) {
   Muestra m;
@@ -207,8 +209,8 @@ void tareaControl(void *p) {
   for (;;) {
     if (xQueueReceive(colaMuestras, &m, portMAX_DELAY) != pdTRUE) continue;
 
-    // Los umbrales los puede cambiar el usuario desde el tablero web. Se leen
-    // en variables locales para que no cambien a mitad de la evaluacion.
+    // The user can change the thresholds from the web dashboard. They are read
+    // into local variables so they do not change halfway through the evaluation.
     float vMin = umbralMinimo;
     float vMax = umbralMaximo;
 
@@ -268,20 +270,20 @@ void tareaControl(void *p) {
     if (nuevoEstado != estadoAnterior) {
       Serial.printf("[CONTROL] %s  (%.1f V)\n",
                     NOMBRE_ESTADO[nuevoEstado], m.voltaje);
-      xSemaphoreGive(semAlerta);     // despierta a la tarea de nube
+      xSemaphoreGive(semAlerta);     // wakes up the cloud task
       estadoAnterior = nuevoEstado;
     }
   }
 }
 
 // ---------------------------------------------------------------------------
-// 8. TAREA 3 — Pantalla local        (Nucleo 1, prioridad 1)
-//    Sigue funcionando aunque no haya internet. En un apagon el router
-//    tambien se cae, asi que esta es la unica interfaz disponible.
+// 8. TASK 3 — Local display         (Core 1, priority 1)
+//    It keeps working even without internet. In a blackout the router
+//    goes down too, so this is the only interface available.
 // ---------------------------------------------------------------------------
 void tareaPantalla(void *p) {
   TickType_t ultimoDespertar = xTaskGetTickCount();
-  const char *corto[] = { "RED OK ", "V.MALO ", "APAGON ", "INVERSOR" };
+  const char *corto[] = { "GRID OK ", "BAD V.  ", "BLACKOUT", "INVERTER" };
 
   for (;;) {
     EstadoSistema copia;
@@ -299,21 +301,21 @@ void tareaPantalla(void *p) {
 }
 
 // ---------------------------------------------------------------------------
-// 9. TAREA 4 — Arduino Cloud         (Nucleo 0, prioridad 1)
+// 9. TASK 4 — Arduino Cloud         (Core 0, priority 1)
 //
-//    Esta es la unica tarea que toca la biblioteca ArduinoIoTCloud y las
-//    variables de nube. ArduinoCloud.update() se llama cada 100 ms, que es
-//    el ritmo que recomienda Arduino, y puede bloquearse varios segundos
-//    durante una reconexion sin afectar a nadie.
+//    This is the only task that touches the ArduinoIoTCloud library and the
+//    cloud variables. ArduinoCloud.update() is called every 100 ms, which is
+//    the rate Arduino recommends, and it can block for several seconds
+//    during a reconnect without affecting anyone.
 // ---------------------------------------------------------------------------
 void tareaNube(void *p) {
   uint32_t ultimaPublicacion = 0;
 
   for (;;) {
-    ArduinoCloud.update();          // <- la llamada lenta, aislada aqui
+    ArduinoCloud.update();          // <- the slow call, isolated here
 
-    // Se refrescan las variables de nube cada segundo, o de inmediato si la
-    // tarea de control levanto la bandera de alerta.
+    // The cloud variables are refreshed every second, or right away if the
+    // control task raised the alert flag.
     bool porEvento = (xSemaphoreTake(semAlerta, 0) == pdTRUE);
     if (porEvento || millis() - ultimaPublicacion >= 1000) {
       ultimaPublicacion = millis();
@@ -323,7 +325,7 @@ void tareaNube(void *p) {
         copia = estado;
         xSemaphoreGive(mutexEstado);
 
-        // Asignar una variable de nube ya la marca para sincronizacion.
+        // Assigning a cloud variable already marks it for syncing.
         voltaje           = copia.voltaje;
         corriente         = copia.corriente;
         potencia          = copia.potencia;
@@ -340,18 +342,18 @@ void tareaNube(void *p) {
 }
 
 // ---------------------------------------------------------------------------
-// 10. TAREA 5 — Diagnostico          (Nucleo 0, prioridad 0)
+// 10. TASK 5 — Diagnostics         (Core 0, priority 0)
 // ---------------------------------------------------------------------------
 void tareaDiagnostico(void *p) {
   for (;;) {
-    Serial.println(F("---- Pila libre por tarea (palabras) ----"));
-    Serial.printf("  Muestreo : %u\n", uxTaskGetStackHighWaterMark(hMuestreo));
+    Serial.println(F("---- Free stack per task (words) ----"));
+    Serial.printf("  Sampling : %u\n", uxTaskGetStackHighWaterMark(hMuestreo));
     Serial.printf("  Control  : %u\n", uxTaskGetStackHighWaterMark(hControl));
-    Serial.printf("  Pantalla : %u\n", uxTaskGetStackHighWaterMark(hPantalla));
-    Serial.printf("  Nube     : %u\n", uxTaskGetStackHighWaterMark(hNube));
-    Serial.printf("  Heap libre: %u bytes\n", ESP.getFreeHeap());
-    Serial.printf("  Conectado a Arduino Cloud: %s\n",
-                  ArduinoCloud.connected() ? "si" : "no");
+    Serial.printf("  Display  : %u\n", uxTaskGetStackHighWaterMark(hPantalla));
+    Serial.printf("  Cloud    : %u\n", uxTaskGetStackHighWaterMark(hNube));
+    Serial.printf("  Free heap: %u bytes\n", ESP.getFreeHeap());
+    Serial.printf("  Connected to Arduino Cloud: %s\n",
+                  ArduinoCloud.connected() ? "yes" : "no");
     vTaskDelay(pdMS_TO_TICKS(10000));
   }
 }
@@ -361,7 +363,7 @@ void tareaDiagnostico(void *p) {
 // ---------------------------------------------------------------------------
 void setup() {
   Serial.begin(115200);
-  delay(1500);   // margen para que el monitor serie enganche el arranque
+  delay(1500);   // margin so the serial monitor catches the startup
   Serial.println(F("\n== SmartPower RD - Arduino Cloud - ITLA 2026-C-2 =="));
 
   pinMode(PIN_RELE_TRANSFER,  OUTPUT);
@@ -382,8 +384,8 @@ void setup() {
 
   estado = {0, 0, 0, 0, RED_NORMAL, 0, 0, false};
 
-  // Valores por defecto de los umbrales. En cuanto el dispositivo sincroniza
-  // con la nube, el tablero puede sobreescribirlos.
+  // Default threshold values. As soon as the device syncs
+  // with the cloud, the dashboard can overwrite them.
   umbralMinimo = 100.0;
   umbralMaximo = 135.0;
 
@@ -391,14 +393,14 @@ void setup() {
   mutexEstado  = xSemaphoreCreateMutex();
   semAlerta    = xSemaphoreCreateBinary();
   if (!colaMuestras || !mutexEstado || !semAlerta) {
-    Serial.println(F("ERROR: no se pudieron crear los objetos de FreeRTOS"));
+    Serial.println(F("ERROR: could not create the FreeRTOS objects"));
     while (true) delay(1000);
   }
 
-  // Conexion con Arduino Cloud
+  // Connection to Arduino Cloud
   initProperties();
   ArduinoCloud.begin(ArduinoIoTPreferredConnection);
-  setDebugMessageLevel(2);          // 0 = nada, 4 = todo. 2 va bien para clase
+  setDebugMessageLevel(2);          // 0 = nothing, 4 = everything. 2 works well for class
   ArduinoCloud.printDebugInfo();
 
   xTaskCreatePinnedToCore(tareaMuestreo,    "Muestreo",    2048, NULL, 3, &hMuestreo, 1);
@@ -412,10 +414,10 @@ void setup() {
 }
 
 // ---------------------------------------------------------------------------
-// 12. loop() vacio.
-//     Notese la diferencia con los ejemplos oficiales de Arduino Cloud, que
-//     ponen ArduinoCloud.update() aqui. En este proyecto no puede ir en el
-//     loop(): compartiria hilo con la proteccion electrica.
+// 12. Empty loop().
+//     Note the difference from the official Arduino Cloud examples, which
+//     put ArduinoCloud.update() here. In this project it cannot go in
+//     loop(): it would share a thread with the electrical protection.
 // ---------------------------------------------------------------------------
 void loop() {
   vTaskDelay(pdMS_TO_TICKS(1000));

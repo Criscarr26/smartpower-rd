@@ -1,24 +1,25 @@
 /*
-  arduino_secrets.h — Credenciales del dispositivo en Arduino Cloud.
+  arduino_secrets.h — Device credentials for Arduino Cloud.
 
-  Arduino Cloud genera estos tres valores cuando se asocia el dispositivo:
+  Arduino Cloud generates these three values when the device is linked:
 
-    SECRET_DEVICE_KEY     Se muestra UNA SOLA VEZ, al crear el dispositivo.
-                          Anotarla en ese momento: despues ya no se puede
-                          volver a consultar y habria que crear el dispositivo
-                          de nuevo.
-    SECRET_SSID           Nombre de la red WiFi de la vivienda (2.4 GHz; el
-                          ESP32 no se conecta a redes de 5 GHz).
-    SECRET_OPTIONAL_PASS  Clave de esa red.
+    SECRET_DEVICE_KEY     Shown ONLY ONCE, when the device is created.
+                          Write it down at that moment: it cannot be looked
+                          up again later, and the device would have to be
+                          created again.
+    SECRET_SSID           Name of the home WiFi network (2.4 GHz; the ESP32
+                          does not connect to 5 GHz networks).
+    SECRET_OPTIONAL_PASS  Password for that network.
 
-  Este archivo NO debe subirse a un repositorio publico.
+  The real values must NOT be pushed to a public repository; this copy only
+  holds placeholders.
 */
 
 #ifndef ARDUINO_SECRETS_H
 #define ARDUINO_SECRETS_H
 
-#define SECRET_DEVICE_KEY     "PEGAR-AQUI-LA-SECRET-KEY-DEL-DISPOSITIVO"
-#define SECRET_SSID           "NOMBRE-DE-SU-RED-WIFI"
-#define SECRET_OPTIONAL_PASS  "CLAVE-DE-SU-RED-WIFI"
+#define SECRET_DEVICE_KEY     "PASTE-THE-DEVICE-SECRET-KEY-HERE"
+#define SECRET_SSID           "YOUR-WIFI-NETWORK-NAME"
+#define SECRET_OPTIONAL_PASS  "YOUR-WIFI-PASSWORD"
 
 #endif  // ARDUINO_SECRETS_H
