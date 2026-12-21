@@ -1,31 +1,31 @@
 /*
   ============================================================================
-  EJEMPLO 2 de 5 - MULTITAREA COOPERATIVA con millis() (sin sistema operativo)
+  EXAMPLE 2 of 5 - COOPERATIVE MULTITASKING with millis() (no operating system)
   ============================================================================
-  Placa: Arduino UNO (funciona igual en Wokwi)
-  Autor: Cristian Carrera - ITLA - IA e IoT 2026-C-2
+  Board: Arduino UNO (works the same in Wokwi)
+  Author: Cristian Carrera - ITLA - AI and IoT 2026-C-2
 
-  Mismas tres obligaciones del Ejemplo 1, pero ahora ninguna funcion bloquea.
-  Cada "tarea" es una maquina de estados que se pregunta "ya me toca?" usando
-  millis(), hace su trabajo en microsegundos y DEVUELVE el control.
+  The same three duties as Example 1, but now no function blocks. Each
+  "task" is a state machine that asks itself "is it my turn yet?" using
+  millis(), does its work in microseconds and HANDS control back.
 
-  Esto es CONCURRENCIA REAL sobre un solo nucleo: las tres tareas progresan
-  intercaladas. No es PARALELISMO, porque en cada instante fisico solo una
-  instruccion se esta ejecutando; simplemente se turnan tan rapido que para
-  el mundo exterior parecen simultaneas.
+  This is REAL CONCURRENCY on a single core: the three tasks make progress
+  interleaved. It is not PARALLELISM, because at any physical instant only
+  one instruction is running; they simply take turns so fast that to the
+  outside world they look simultaneous.
 
-  Se llama COOPERATIVA porque nadie puede expulsar a una tarea: si una de
-  ellas se porta mal y tarda 2 segundos, congela a todas las demas. La
-  cooperacion depende de la disciplina del programador, no del hardware.
-  Esa es su limitacion, y es exactamente lo que resuelve el Ejemplo 3.
+  It is called COOPERATIVE because nobody can preempt a task: if one of them
+  misbehaves and takes 2 seconds, it freezes all the others. Cooperation
+  depends on the programmer's discipline, not on the hardware. That is its
+  limitation, and it is exactly what Example 3 solves.
 
-  QUE OBSERVAR EN LA DEMOSTRACION
-  -------------------------------
-  El boton responde AL INSTANTE con un toque de 50 ms.
-  El LED de vida mantiene su periodo exacto de 1000 ms aunque el zumbador
-  este trabajando a otro ritmo distinto (300 ms).
-  El monitor serie muestra cuantas veces por segundo se ejecuta el loop:
-  decenas de miles. Ese numero es el "presupuesto de reaccion" del sistema.
+  WHAT TO WATCH IN THE DEMO
+  -------------------------
+  The button responds INSTANTLY to a 50 ms tap.
+  The alive LED keeps its exact 1000 ms period even though the buzzer is
+  working at a different rhythm (300 ms).
+  The serial monitor shows how many times per second the loop runs: tens of
+  thousands. That number is the system's "reaction budget".
   ============================================================================
 */
 
@@ -34,29 +34,29 @@ const int ZUMBADOR   = 8;
 const int BOTON      = 2;
 const int LED_ALERTA = 12;
 
-// --- Estado privado de cada tarea (equivale a las variables locales que en
-//     un sistema con hilos viviria en la pila de cada hilo) -----------------
+// --- Private state of each task (the equivalent of the local variables that,
+//     in a system with threads, would live on each thread's stack) ----------
 unsigned long tLedVida    = 0;   bool ledVidaEncendido = false;
 unsigned long tZumbador   = 0;   bool zumbadorSonando  = false;
 unsigned long tEstadistica = 0;
 unsigned long vueltasLoop = 0;
 
-const unsigned long PERIODO_LED      = 500;   // medio ciclo -> 1 Hz
-const unsigned long PERIODO_ZUMBADOR = 150;   // medio ciclo -> 3.3 Hz
+const unsigned long PERIODO_LED      = 500;   // half cycle -> 1 Hz
+const unsigned long PERIODO_ZUMBADOR = 150;   // half cycle -> 3.3 Hz
 const unsigned long PERIODO_REPORTE  = 1000;
 
 // ---------------------------------------------------------------------------
-// Tarea A: LED de "sistema vivo". Nunca bloquea.
+// Task A: "system alive" LED. Never blocks.
 // ---------------------------------------------------------------------------
 void tareaLedVida(unsigned long ahora) {
-  if (ahora - tLedVida < PERIODO_LED) return;   // todavia no me toca
+  if (ahora - tLedVida < PERIODO_LED) return;   // not my turn yet
   tLedVida = ahora;
   ledVidaEncendido = !ledVidaEncendido;
   digitalWrite(LED_VIDA, ledVidaEncendido);
 }
 
 // ---------------------------------------------------------------------------
-// Tarea B: pitido intermitente, con un ritmo INDEPENDIENTE del LED.
+// Task B: intermittent beep, with a rhythm INDEPENDENT of the LED.
 // ---------------------------------------------------------------------------
 void tareaZumbador(unsigned long ahora) {
   if (ahora - tZumbador < PERIODO_ZUMBADOR) return;
@@ -67,8 +67,8 @@ void tareaZumbador(unsigned long ahora) {
 }
 
 // ---------------------------------------------------------------------------
-// Tarea C: boton de emergencia. Al no haber bloqueos, se consulta miles de
-// veces por segundo, asi que ningun toque se escapa.
+// Task C: emergency button. With no blocking, it is checked thousands of
+// times per second, so no tap slips through.
 // ---------------------------------------------------------------------------
 void tareaBoton(unsigned long ahora) {
   static bool estadoAnterior = HIGH;
@@ -76,25 +76,25 @@ void tareaBoton(unsigned long ahora) {
 
   bool lectura = digitalRead(BOTON);
   if (lectura == estadoAnterior) return;
-  if (ahora - tRebote < 30) return;             // antirrebote no bloqueante
+  if (ahora - tRebote < 30) return;             // non-blocking debounce
   tRebote = ahora;
   estadoAnterior = lectura;
 
   if (lectura == LOW) {
     digitalWrite(LED_ALERTA, !digitalRead(LED_ALERTA));
-    Serial.print(F(">>> Boton detectado en t = "));
+    Serial.print(F(">>> Button detected at t = "));
     Serial.print(ahora);
     Serial.println(F(" ms"));
   }
 }
 
 // ---------------------------------------------------------------------------
-// Tarea D: telemetria. Mide cuantas vueltas de loop() caben en un segundo.
+// Task D: telemetry. Measures how many passes of loop() fit in one second.
 // ---------------------------------------------------------------------------
 void tareaEstadistica(unsigned long ahora) {
   if (ahora - tEstadistica < PERIODO_REPORTE) return;
   tEstadistica = ahora;
-  Serial.print(F("Vueltas de loop() en el ultimo segundo: "));
+  Serial.print(F("loop() passes in the last second: "));
   Serial.println(vueltasLoop);
   vueltasLoop = 0;
 }
@@ -105,12 +105,12 @@ void setup() {
   pinMode(ZUMBADOR,   OUTPUT);
   pinMode(LED_ALERTA, OUTPUT);
   pinMode(BOTON,      INPUT_PULLUP);
-  Serial.println(F("EJEMPLO 2 - Multitarea cooperativa con millis()"));
+  Serial.println(F("EXAMPLE 2 - Cooperative multitasking with millis()"));
 }
 
 // ---------------------------------------------------------------------------
-// El loop() se convierte en un PLANIFICADOR (scheduler) cooperativo: le
-// ofrece la CPU a cada tarea, una detras de otra, miles de veces por segundo.
+// loop() becomes a cooperative SCHEDULER: it offers the CPU to each task,
+// one after another, thousands of times per second.
 // ---------------------------------------------------------------------------
 void loop() {
   unsigned long ahora = millis();
@@ -121,5 +121,5 @@ void loop() {
   tareaBoton(ahora);
   tareaEstadistica(ahora);
 
-  // Regla de oro de este modelo: aqui NO puede haber ni un solo delay().
+  // Golden rule of this model: there can NOT be a single delay() here.
 }

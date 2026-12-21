@@ -1,36 +1,36 @@
 """
 ================================================================================
-EJEMPLO 6 - CONCURRENCIA vs PARALELISMO, MEDIDO CON CRONOMETRO (Python)
+EXAMPLE 6 - CONCURRENCY vs PARALLELISM, MEASURED WITH A STOPWATCH (Python)
 ================================================================================
-Asignatura : Inteligencia Artificial e Internet de las Cosas (2026-C-2)
-Profesor   : Luis Bessewell Feliz
-Estudiante : Cristian Carrera - ITLA
+Course    : Artificial Intelligence and Internet of Things (2026-C-2)
+Professor : Luis Bessewell Feliz
+Student   : Cristian Carrera - ITLA
 
-Los ejemplos en Arduino demuestran los conceptos sobre un microcontrolador.
-Este los demuestra "en sentido general a nivel de programacion", en una PC,
-y sobre todo los MIDE: la conclusion no es una opinion, son segundos.
+The Arduino examples show the concepts on a microcontroller. This one shows
+them "in a general programming sense", on a PC, and above all it MEASURES
+them: the conclusion is not an opinion, it is seconds.
 
-LA TESIS QUE SE PONE A PRUEBA
------------------------------
-No existe "la forma rapida" de programar concurrente. La herramienta correcta
-depende de donde se pierde el tiempo:
+THE THESIS BEING TESTED
+-----------------------
+There is no single "fast way" to write concurrent code. The right tool
+depends on where the time is lost:
 
-  * Si la tarea espera (red, disco, un sensor) -> el problema es de ESPERA.
-    Los HILOS (o asyncio) ganan, porque mientras uno espera los demas avanzan.
-  * Si la tarea calcula -> el problema es de CPU.
-    En CPython los hilos NO ayudan por culpa del GIL (Global Interpreter Lock),
-    que permite que solo un hilo ejecute bytecode a la vez. Hay que usar
-    PROCESOS, que tienen cada uno su propio interprete y su propio GIL.
+  * If the task waits (network, disk, a sensor) -> it is a WAITING problem.
+    THREADS (or asyncio) win, because while one waits the others make progress.
+  * If the task computes -> it is a CPU problem.
+    In CPython threads do NOT help because of the GIL (Global Interpreter Lock),
+    which lets only one thread run bytecode at a time. You have to use
+    PROCESSES, each of which has its own interpreter and its own GIL.
 
-Aplicado al proyecto SmartPower RD: leer diez sensores por la red es un
-problema de ESPERA (hilos); reentrenar el modelo que predice el consumo es un
-problema de CPU (procesos).
+Applied to the SmartPower RD project: reading ten sensors over the network is
+a WAITING problem (threads); retraining the model that predicts consumption
+is a CPU problem (processes).
 
-EJECUCION
----------
+RUNNING
+-------
     python concurrencia_comparada.py
 
-No requiere instalar nada: solo la biblioteca estandar.
+Nothing needs to be installed: only the standard library.
 ================================================================================
 """
 
@@ -46,22 +46,22 @@ TAREAS = 8
 
 
 # =============================================================================
-# PARTE 1 - Trabajo LIMITADO POR ESPERA (I/O bound)
-# Simula consultar 8 sensores remotos; cada consulta tarda 0.5 s de red.
+# PART 1 - WAIT-BOUND work (I/O bound)
+# Simulates querying 8 remote sensors; each query takes 0.5 s of network time.
 # =============================================================================
 def leer_sensor_remoto(indice: int) -> float:
-    time.sleep(0.5)                 # aqui el hilo LIBERA el GIL
+    time.sleep(0.5)                 # here the thread RELEASES the GIL
     return 110.0 + indice
 
 
 async def leer_sensor_async(indice: int) -> float:
-    await asyncio.sleep(0.5)        # aqui la corrutina cede el control
+    await asyncio.sleep(0.5)        # here the coroutine yields control
     return 110.0 + indice
 
 
 # =============================================================================
-# PARTE 2 - Trabajo LIMITADO POR CPU (CPU bound)
-# Simula el calculo del valor RMS sobre una ventana grande de muestras.
+# PART 2 - CPU-BOUND work
+# Simulates computing the RMS value over a large window of samples.
 # =============================================================================
 MUESTRAS_RMS = 4_000_000
 
@@ -74,7 +74,7 @@ def calcular_rms(semilla: int) -> float:
 
 
 # =============================================================================
-# Utilidades de medicion
+# Measurement helpers
 # =============================================================================
 def cronometrar(etiqueta: str, funcion) -> float:
     inicio = time.perf_counter()
@@ -86,11 +86,11 @@ def cronometrar(etiqueta: str, funcion) -> float:
 
 def demostrar_espera():
     print("\n" + "=" * 62)
-    print("PARTE 1 - 8 lecturas de sensores remotos (0.5 s de espera c/u)")
+    print("PART 1 - 8 remote sensor readings (0.5 s wait each)")
     print("=" * 62)
 
     t_sec = cronometrar(
-        "Secuencial (un sensor detras de otro)",
+        "Sequential (one sensor after another)",
         lambda: [leer_sensor_remoto(i) for i in range(TAREAS)],
     )
 
@@ -98,29 +98,29 @@ def demostrar_espera():
         with ThreadPoolExecutor(max_workers=TAREAS) as pool:
             list(pool.map(leer_sensor_remoto, range(TAREAS)))
 
-    t_hil = cronometrar("Con 8 HILOS (concurrencia)", con_hilos)
+    t_hil = cronometrar("With 8 THREADS (concurrency)", con_hilos)
 
     def con_asyncio():
         async def principal():
             await asyncio.gather(*(leer_sensor_async(i) for i in range(TAREAS)))
         asyncio.run(principal())
 
-    t_asy = cronometrar("Con ASYNCIO (concurrencia, 1 solo hilo)", con_asyncio)
+    t_asy = cronometrar("With ASYNCIO (concurrency, 1 thread only)", con_asyncio)
 
-    print(f"\n  Aceleracion con hilos   : {t_sec / t_hil:5.2f} x")
-    print(f"  Aceleracion con asyncio : {t_sec / t_asy:5.2f} x")
-    print("  Lectura: cuando el cuello de botella es la ESPERA, ocho tareas")
-    print("  caben en el tiempo de una sola. Y asyncio lo logra sin crear")
-    print("  ni un solo hilo adicional: la concurrencia no necesita hilos.")
+    print(f"\n  Speed-up with threads   : {t_sec / t_hil:5.2f} x")
+    print(f"  Speed-up with asyncio   : {t_sec / t_asy:5.2f} x")
+    print("  Takeaway: when the bottleneck is WAITING, eight tasks fit in")
+    print("  the time of one. And asyncio does it without creating a single")
+    print("  extra thread: concurrency does not need threads.")
 
 
 def demostrar_calculo():
     print("\n" + "=" * 62)
-    print(f"PARTE 2 - 8 calculos de RMS (CPU pura) en {os.cpu_count()} nucleos")
+    print(f"PART 2 - 8 RMS calculations (pure CPU) on {os.cpu_count()} cores")
     print("=" * 62)
 
     t_sec = cronometrar(
-        "Secuencial",
+        "Sequential",
         lambda: [calcular_rms(i) for i in range(TAREAS)],
     )
 
@@ -128,51 +128,51 @@ def demostrar_calculo():
         with ThreadPoolExecutor(max_workers=TAREAS) as pool:
             list(pool.map(calcular_rms, range(TAREAS)))
 
-    t_hil = cronometrar("Con 8 HILOS (frenados por el GIL)", con_hilos)
+    t_hil = cronometrar("With 8 THREADS (held back by the GIL)", con_hilos)
 
     def con_procesos():
         with ProcessPoolExecutor(max_workers=os.cpu_count()) as pool:
             list(pool.map(calcular_rms, range(TAREAS)))
 
-    t_pro = cronometrar("Con PROCESOS (paralelismo real)", con_procesos)
+    t_pro = cronometrar("With PROCESSES (real parallelism)", con_procesos)
 
-    print(f"\n  Aceleracion con hilos    : {t_sec / t_hil:5.2f} x")
-    print(f"  Aceleracion con procesos : {t_sec / t_pro:5.2f} x")
-    print(f"  Los procesos son {t_hil / t_pro:.1f} veces mas rapidos que los hilos.")
-    print("  Lectura: los hilos no aceleran nada porque el GIL solo deja")
-    print("  ejecutar bytecode a uno a la vez. Los procesos si, porque cada")
-    print("  uno es un interprete independiente sobre un nucleo distinto.")
-    print("  Ese es, exactamente, el precio de confundir CONCURRENCIA")
-    print("  (organizar tareas) con PARALELISMO (ejecutarlas a la vez).")
+    print(f"\n  Speed-up with threads    : {t_sec / t_hil:5.2f} x")
+    print(f"  Speed-up with processes  : {t_sec / t_pro:5.2f} x")
+    print(f"  Processes are {t_hil / t_pro:.1f} times faster than threads.")
+    print("  Takeaway: threads speed nothing up because the GIL only lets")
+    print("  one of them run bytecode at a time. Processes do, because each")
+    print("  one is an independent interpreter on a different core.")
+    print("  That is exactly the price of confusing CONCURRENCY")
+    print("  (organizing tasks) with PARALLELISM (running them at once).")
 
 
 # =============================================================================
-# PARTE 3 - La condicion de carrera del Ejemplo 4, ahora en Python
+# PART 3 - The race condition from Example 4, now in Python
 # =============================================================================
 def demostrar_carrera():
     print("\n" + "=" * 62)
-    print("PARTE 3 - Condicion de carrera y Lock (el Ejemplo 4, en Python)")
+    print("PART 3 - Race condition and Lock (Example 4, in Python)")
     print("=" * 62)
 
     VUELTAS = 50_000
     HILOS = 4
 
-    # El GIL de CPython cambia de hilo cada 5 ms. Con un bucle tan corto, la
-    # carrera EXISTE pero casi nunca cae dentro de esa ventana y el resultado
-    # sale correcto "de milagro". El time.sleep(0) fuerza la cesion del GIL
-    # justo entre el LEER y el ESCRIBIR, que es exactamente lo que hace el
-    # delayMicroseconds(1) del Ejemplo 4 en el ESP32.
-    # Esto no inventa el error: solo lo saca a la luz de forma repetible.
+    # CPython's GIL switches threads every 5 ms. With such a short loop, the
+    # race EXISTS but almost never falls inside that window, and the result
+    # comes out right "by luck". The time.sleep(0) forces the GIL to be given
+    # up right between the READ and the WRITE, which is exactly what the
+    # delayMicroseconds(1) in Example 4 does on the ESP32.
+    # This does not invent the bug: it only exposes it in a repeatable way.
 
     def sumar_sin_proteger(estado):
         for _ in range(VUELTAS):
-            copia = estado["total"]      # 1. leer
-            time.sleep(0)                #    <-- aqui entra otro hilo
-            estado["total"] = copia + 1  # 2. escribir (con un valor ya rancio)
+            copia = estado["total"]      # 1. read
+            time.sleep(0)                #    <-- another thread gets in here
+            estado["total"] = copia + 1  # 2. write (with a stale value)
 
     def sumar_con_lock(estado, lock):
         for _ in range(VUELTAS):
-            with lock:                   # nadie mas puede entrar hasta salir
+            with lock:                   # nobody else can get in until we leave
                 copia = estado["total"]
                 time.sleep(0)
                 estado["total"] = copia + 1
@@ -194,26 +194,26 @@ def demostrar_carrera():
     for h in hilos: h.join()
     con_lock = estado["total"]
 
-    print(f"  Esperado                : {esperado:,}")
-    print(f"  Sin Lock ({HILOS} hilos)      : {sin_lock:,}"
-          f"   -> perdidas: {esperado - sin_lock:,}"
+    print(f"  Expected                : {esperado:,}")
+    print(f"  No Lock ({HILOS} threads)     : {sin_lock:,}"
+          f"   -> lost: {esperado - sin_lock:,}"
           f"  ({100 * (esperado - sin_lock) / esperado:.1f} %)")
-    print(f"  Con Lock ({HILOS} hilos)      : {con_lock:,}"
-          f"   -> perdidas: {esperado - con_lock:,}"
+    print(f"  With Lock ({HILOS} threads)   : {con_lock:,}"
+          f"   -> lost: {esperado - con_lock:,}"
           f"  ({100 * (esperado - con_lock) / esperado:.1f} %)")
-    print("\n  El mismo algoritmo, los mismos datos, la misma maquina.")
-    print("  Lo unico que cambia es el candado. Un bug de concurrencia que")
-    print("  NO se manifiesta en una corrida sigue estando ahi: por eso no")
-    print("  se corrigen 'probando', se corrigen protegiendo el dato.")
+    print("\n  The same algorithm, the same data, the same machine.")
+    print("  The only thing that changes is the lock. A concurrency bug that")
+    print("  does NOT show up in one run is still there: that is why they are")
+    print("  not fixed by 'trying it', they are fixed by protecting the data.")
 
 
 if __name__ == "__main__":
-    mp.freeze_support()   # necesario en Windows para ProcessPoolExecutor
+    mp.freeze_support()   # needed on Windows for ProcessPoolExecutor
     print("=" * 62)
-    print(" CONCURRENCIA, PARALELISMO Y DISTRIBUCION - EVIDENCIA MEDIDA")
-    print(" Cristian Carrera - ITLA - IA e IoT 2026-C-2")
+    print(" CONCURRENCY, PARALLELISM AND DISTRIBUTION - MEASURED EVIDENCE")
+    print(" Cristian Carrera - ITLA - AI and IoT 2026-C-2")
     print("=" * 62)
     demostrar_espera()
     demostrar_calculo()
     demostrar_carrera()
-    print("\nFin de la demostracion.\n")
+    print("\nEnd of the demonstration.\n")

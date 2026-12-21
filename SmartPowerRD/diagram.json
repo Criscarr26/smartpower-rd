@@ -23,11 +23,11 @@
     { "type": "wokwi-relay-module", "id": "reDl", "top": 20,  "left": 380, "attrs": {} },
 
     { "type": "wokwi-led", "id": "ledRed", "top": 60, "left": 200,
-      "attrs": { "color": "green", "label": "RED OK" } },
+      "attrs": { "color": "green", "label": "GRID OK" } },
     { "type": "wokwi-led", "id": "ledInv", "top": 130, "left": 200,
-      "attrs": { "color": "yellow", "label": "INVERSOR" } },
+      "attrs": { "color": "yellow", "label": "INVERTER" } },
     { "type": "wokwi-led", "id": "ledAlm", "top": 200, "left": 200,
-      "attrs": { "color": "red", "label": "ALARMA" } },
+      "attrs": { "color": "red", "label": "ALARM" } },
 
     { "type": "wokwi-resistor", "id": "r1", "top": 60, "left": 300, "attrs": { "value": "220" } },
     { "type": "wokwi-resistor", "id": "r2", "top": 130, "left": 300, "attrs": { "value": "220" } },
@@ -37,7 +37,7 @@
       "attrs": { "volume": "0.1" } },
 
     { "type": "wokwi-pushbutton", "id": "btn", "top": 360, "left": -300,
-      "attrs": { "color": "blue", "label": "SILENCIO" } },
+      "attrs": { "color": "blue", "label": "MUTE" } },
 
     { "type": "wokwi-microsd-card", "id": "sd", "top": 300, "left": 380, "attrs": {} }
   ],

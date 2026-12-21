@@ -4,7 +4,9 @@ IoT electrical monitoring with automatic transfer to an inverter and remote noti
 multitasking architecture (FreeRTOS) on the ESP32.
 
 *Artificial Intelligence and Internet of Things* course project, ITLA (2026). Author: Cristian Carrera.
-Code comments and the research report are in Spanish.
+Code comments, serial messages and the Python examples are in English. Variable, function and file names stay in
+Spanish, as do the MQTT topics, JSON keys and state names the devices exchange. The research report in `docs/` is
+the original course deliverable and is in Spanish.
 
 ## Contents
 
@@ -40,9 +42,9 @@ and **PubSubClient** (listed in `libraries.txt`).
 python ejemplos_concurrencia/06_python_hilos_vs_procesos/concurrencia_comparada.py
 ```
 
-`salida_de_la_corrida.txt` keeps the output of the run quoted in the report: 7.87x speed-up with threads
-on waiting work, 0.99x on CPU-bound work, and 74.9 % of operations lost when shared data is left
-unprotected.
+`salida_de_la_corrida.txt` keeps the output of the run quoted in the report (in Spanish, as the script printed it at
+the time): 7.87x speed-up with threads on waiting work, 0.99x on CPU-bound work, and 74.9 % of operations lost
+when shared data is left unprotected.
 
 ## Task architecture
 
@@ -82,6 +84,9 @@ The seven sketches were compiled with Arduino CLI 1.6.1 and finish without error
 ```bash
 arduino-cli compile -b esp32:esp32:esp32 SmartPowerRD
 ```
+
+These compile results are from before the comments and messages were translated to English (2026-12-21). That change
+touched only comments and text strings, and the sketches have not been compiled again since.
 
 Compiling does not replace a test on the board: the sensors, the relay and the transfer to an inverter have not been
 validated on physical hardware by these checks.

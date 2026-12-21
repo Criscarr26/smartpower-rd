@@ -6,12 +6,12 @@
     { "type": "wokwi-arduino-uno", "id": "uno", "top": 0, "left": 0, "attrs": {} },
 
     { "type": "wokwi-led", "id": "ledVida", "top": -100, "left": 180,
-      "attrs": { "color": "green", "label": "VIDA (13)" } },
+      "attrs": { "color": "green", "label": "ALIVE (13)" } },
     { "type": "wokwi-resistor", "id": "r1", "top": -100, "left": 280,
       "attrs": { "value": "220" } },
 
     { "type": "wokwi-led", "id": "ledAlerta", "top": -20, "left": 180,
-      "attrs": { "color": "red", "label": "ALERTA (12)" } },
+      "attrs": { "color": "red", "label": "ALERT (12)" } },
     { "type": "wokwi-resistor", "id": "r2", "top": -20, "left": 280,
       "attrs": { "value": "220" } },
 
@@ -19,7 +19,7 @@
       "attrs": { "volume": "0.1" } },
 
     { "type": "wokwi-pushbutton", "id": "btn", "top": 160, "left": 180,
-      "attrs": { "color": "blue", "label": "EMERGENCIA (2)" } }
+      "attrs": { "color": "blue", "label": "EMERGENCY (2)" } }
   ],
   "connections": [
     [ "uno:13", "ledVida:A", "green", [] ],

@@ -1,27 +1,27 @@
 /*
   ============================================================================
-  EJEMPLO 1 de 5 - EL PROBLEMA: programacion secuencial bloqueante
+  EXAMPLE 1 of 5 - THE PROBLEM: blocking sequential programming
   ============================================================================
-  Placa: Arduino UNO (funciona igual en Wokwi)
-  Autor: Cristian Carrera - ITLA - IA e IoT 2026-C-2
+  Board: Arduino UNO (works the same in Wokwi)
+  Author: Cristian Carrera - ITLA - AI and IoT 2026-C-2
 
-  Este sketch NO es la solucion: es la demostracion del problema que la
-  concurrencia viene a resolver. Se pide que el programa haga tres cosas:
+  This sketch is NOT the solution: it demonstrates the problem that
+  concurrency comes to solve. The program is asked to do three things:
 
-     A) Parpadear un LED de "sistema vivo" cada 1000 ms
-     B) Emitir un pitido de alerta cada 300 ms
-     C) Leer un boton de emergencia y responder al instante
+     A) Blink a "system alive" LED every 1000 ms
+     B) Play an alert beep every 300 ms
+     C) Read an emergency button and respond instantly
 
-  Al escribirlo con delay(), el microcontrolador queda DETENIDO dentro de cada
-  delay(): no ejecuta nada mas, ni siquiera mirar el boton. El resultado es que
-  el boton solo "funciona" si uno lo mantiene presionado mas de 1.3 segundos,
-  y los tiempos de A y B se contaminan entre si.
+  Written with delay(), the microcontroller is STUCK inside each delay(): it
+  runs nothing else, not even a look at the button. The result is that the
+  button only "works" if it is held down for more than 1.3 seconds, and the
+  timing of A and B contaminates each other.
 
-  QUE OBSERVAR EN LA DEMOSTRACION
-  -------------------------------
-  Presione el boton rapidamente (un toque corto): el programa lo IGNORA.
-  El monitor serie imprime el tiempo real entre ciclos y se vera que nunca
-  es de 1000 ms, sino de ~1300 ms, porque los delay() se SUMAN.
+  WHAT TO WATCH IN THE DEMO
+  -------------------------
+  Press the button quickly (a short tap): the program IGNORES it.
+  The serial monitor prints the real time between cycles, and you will see
+  it is never 1000 ms but ~1300 ms, because the delay() calls ADD UP.
   ============================================================================
 */
 
@@ -38,34 +38,34 @@ void setup() {
   pinMode(ZUMBADOR,   OUTPUT);
   pinMode(LED_ALERTA, OUTPUT);
   pinMode(BOTON,      INPUT_PULLUP);
-  Serial.println(F("EJEMPLO 1 - Secuencial bloqueante (el problema)"));
+  Serial.println(F("EXAMPLE 1 - Blocking sequential (the problem)"));
 }
 
 void loop() {
   unsigned long ahora = millis();
-  Serial.print(F("Ciclo. Tiempo real transcurrido: "));
+  Serial.print(F("Cycle. Real elapsed time: "));
   Serial.print(ahora - cicloAnterior);
-  Serial.println(F(" ms  (deberia ser 1000)"));
+  Serial.println(F(" ms  (should be 1000)"));
   cicloAnterior = ahora;
 
-  // --- Tarea A: parpadeo del LED de vida ------------------------------------
+  // --- Task A: blink the alive LED ------------------------------------------
   digitalWrite(LED_VIDA, HIGH);
-  delay(500);              // <-- LA CPU QUEDA CONGELADA AQUI 500 ms
+  delay(500);              // <-- THE CPU FREEZES HERE FOR 500 ms
   digitalWrite(LED_VIDA, LOW);
-  delay(500);              // <-- Y OTROS 500 ms AQUI
+  delay(500);              // <-- AND ANOTHER 500 ms HERE
 
-  // --- Tarea B: pitido de alerta --------------------------------------------
+  // --- Task B: alert beep ---------------------------------------------------
   tone(ZUMBADOR, 1000);
-  delay(150);              // <-- Y 150 ms MAS AQUI
+  delay(150);              // <-- AND 150 ms MORE HERE
   noTone(ZUMBADOR);
-  delay(150);              // <-- Y 150 ms MAS AQUI
+  delay(150);              // <-- AND 150 ms MORE HERE
 
-  // --- Tarea C: lectura del boton de emergencia -----------------------------
-  // Este es el unico instante, en 1300 ms, en que el programa mira el boton.
-  // Probabilidad de detectar un toque de 100 ms: practicamente cero.
+  // --- Task C: read the emergency button ------------------------------------
+  // This is the only moment, in 1300 ms, when the program looks at the button.
+  // Chance of catching a 100 ms tap: practically zero.
   if (digitalRead(BOTON) == LOW) {
     digitalWrite(LED_ALERTA, HIGH);
-    Serial.println(F(">>> Boton detectado (casi nunca ocurre)"));
+    Serial.println(F(">>> Button detected (almost never happens)"));
   } else {
     digitalWrite(LED_ALERTA, LOW);
   }

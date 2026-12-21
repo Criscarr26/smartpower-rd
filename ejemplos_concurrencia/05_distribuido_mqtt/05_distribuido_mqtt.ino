@@ -1,45 +1,44 @@
 /*
   ============================================================================
-  EJEMPLO 5 de 5 - PROGRAMACION DISTRIBUIDA: varios nodos, una sola aplicacion
+  EXAMPLE 5 of 5 - DISTRIBUTED PROGRAMMING: several nodes, one application
   ============================================================================
-  Placa: ESP32 DevKit (simulable en Wokwi)
-  Autor: Cristian Carrera - ITLA - IA e IoT 2026-C-2
+  Board: ESP32 DevKit (can be simulated in Wokwi)
+  Author: Cristian Carrera - ITLA - AI and IoT 2026-C-2
 
-  Los ejemplos 2, 3 y 4 repartieron el trabajo entre TAREAS de un mismo chip.
-  Aqui se da el salto: el trabajo se reparte entre MAQUINAS DISTINTAS, que no
-  comparten memoria, no comparten reloj y se comunican unicamente por mensajes
-  a traves de la red. Eso es programacion distribuida.
+  Examples 2, 3 and 4 split the work among TASKS on the same chip. Here the
+  leap is made: the work is split among DIFFERENT MACHINES, which share no
+  memory, share no clock and communicate only through messages over the
+  network. That is distributed programming.
 
-  LA TOPOLOGIA
+  THE TOPOLOGY
   ------------
-      [Nodo 1: tablero principal]  --\
-      [Nodo 2: aire acondicionado] ----> (Broker MQTT) --> [Concentrador Python]
-      [Nodo 3: bomba de agua]      --/                          |
+      [Node 1: main panel]         --\
+      [Node 2: air conditioner]    ----> (MQTT broker) --> [Python gateway]
+      [Node 3: water pump]         --/                          |
                                                                 v
-                                                       Suma total del hogar
-                                                       + deteccion de apagon
+                                                       Household total
+                                                       + blackout detection
 
-  Cada nodo ejecuta ESTE MISMO sketch; solo cambia la constante NODO_ID antes
-  de compilar. Ninguno sabe cuantos hermanos tiene: publican en un topico y
-  se desentienden. Esa independencia (bajo acoplamiento) es la razon de ser
-  del patron publicador/suscriptor.
+  Every node runs THIS SAME sketch; only the NODO_ID constant changes before
+  compiling. None of them knows how many siblings it has: they publish to a
+  topic and forget about it. That independence (loose coupling) is the whole
+  point of the publish/subscribe pattern.
 
-  LOS TRES PROBLEMAS CLASICOS DE LO DISTRIBUIDO, Y COMO SE ATACAN AQUI
-  --------------------------------------------------------------------
-  1. FALLO PARCIAL: un nodo puede morir sin que los demas se enteren.
-     -> Solucion: "Last Will and Testament" (LWT). Al conectarse, el nodo le
-        deja escrito al broker un mensaje de despedida. Si el nodo desaparece,
-        el broker lo publica automaticamente. El concentrador se entera.
-  2. NO HAY RELOJ COMPARTIDO: millis() de cada placa arranca cuando le da la
-     gana.
-     -> Solucion: cada mensaje lleva su propio numero de secuencia y su tiempo
-        local; la ordenacion global la decide el concentrador, no los nodos.
-  3. LA RED FALLA: los mensajes se pierden.
-     -> Solucion: QoS y mensajes RETENIDOS, para que un suscriptor nuevo
-        reciba de inmediato el ultimo estado conocido de cada nodo.
+  THE THREE CLASSIC DISTRIBUTED PROBLEMS, AND HOW THEY ARE HANDLED HERE
+  ---------------------------------------------------------------------
+  1. PARTIAL FAILURE: a node can die without the others finding out.
+     -> Solution: "Last Will and Testament" (LWT). When it connects, the node
+        leaves the broker a farewell message. If the node disappears, the
+        broker publishes it automatically. The gateway finds out.
+  2. NO SHARED CLOCK: each board's millis() starts whenever it feels like it.
+     -> Solution: each message carries its own sequence number and its local
+        time; the global ordering is decided by the gateway, not the nodes.
+  3. THE NETWORK FAILS: messages get lost.
+     -> Solution: QoS and RETAINED messages, so a new subscriber immediately
+        receives the last known state of each node.
 
-  Ademas se mantiene la concurrencia local: una tarea mide y otra publica, de
-  modo que un corte de WiFi no detiene el muestreo.
+  Local concurrency is kept too: one task measures and another publishes, so
+  a WiFi outage does not stop the sampling.
   ============================================================================
 */
 
@@ -47,10 +46,10 @@
 #include <PubSubClient.h>
 
 // ---------------------------------------------------------------------------
-// >>> CAMBIE ESTAS DOS LINEAS PARA CADA NODO ANTES DE COMPILAR <<<
+// >>> CHANGE THESE TWO LINES FOR EACH NODE BEFORE COMPILING <<<
 // ---------------------------------------------------------------------------
 #define NODO_ID     "nodo1-tablero"
-#define NODO_CARGA  "Tablero principal"
+#define NODO_CARGA  "Main panel"
 
 #define WIFI_SSID   "Wokwi-GUEST"
 #define WIFI_PASS   ""
@@ -77,19 +76,20 @@ struct Lectura {
   float    watts;
 };
 
-volatile bool cargaHabilitada = true;   // el concentrador puede apagar la carga
+volatile bool cargaHabilitada = true;   // the gateway can switch the load off
 
 // ---------------------------------------------------------------------------
-// Callback: ordenes que LLEGAN desde el concentrador. Un nodo distribuido no
-// solo habla; tambien obedece. Aqui se implementa el deslastre de carga:
-// si el inversor esta en bateria baja, el concentrador manda apagar las
-// cargas no esenciales.
+// Callback: commands that ARRIVE from the gateway. A distributed node does not
+// only talk; it also obeys. Load shedding is implemented here: if the
+// inverter is on low battery, the gateway orders the non-essential loads
+// off. The command words "apagar" (off) and "encender" (on) are part of the
+// message protocol.
 // ---------------------------------------------------------------------------
 void alRecibirOrden(char *topico, byte *carga, unsigned int largo) {
   String mensaje;
   for (unsigned int i = 0; i < largo; i++) mensaje += (char)carga[i];
 
-  Serial.printf("[ORDEN] %s -> %s\n", topico, mensaje.c_str());
+  Serial.printf("[COMMAND] %s -> %s\n", topico, mensaje.c_str());
 
   if (mensaje.indexOf("apagar") >= 0) cargaHabilitada = false;
   if (mensaje.indexOf("encender") >= 0) cargaHabilitada = true;
@@ -97,9 +97,9 @@ void alRecibirOrden(char *topico, byte *carga, unsigned int largo) {
 }
 
 // ---------------------------------------------------------------------------
-// TAREA A - Medicion local. Nunca se detiene, aunque la red no exista.
-// Es la garantia de que un problema de conectividad no se convierte en un
-// problema de seguridad electrica.
+// TASK A - Local measurement. It never stops, even if there is no network.
+// It is the guarantee that a connectivity problem does not become an
+// electrical safety problem.
 // ---------------------------------------------------------------------------
 void tareaMedicion(void *p) {
   TickType_t ultimo = xTaskGetTickCount();
@@ -113,13 +113,13 @@ void tareaMedicion(void *p) {
                     ? (analogRead(PIN_SENSOR) / 4095.0) * 1800.0
                     : 0.0;
 
-    // Si la cola esta llena (la red lleva rato caida) se descarta la muestra
-    // mas vieja: en telemetria, el dato nuevo siempre vale mas que el viejo.
+    // If the queue is full (the network has been down for a while) the oldest
+    // sample is dropped: in telemetry, new data is always worth more than old.
     if (xQueueSend(colaEnvio, &l, 0) != pdTRUE) {
       Lectura vieja;
       xQueueReceive(colaEnvio, &vieja, 0);
       xQueueSend(colaEnvio, &l, 0);
-      Serial.println(F("[MEDICION] Cola llena: se descarto la muestra vieja"));
+      Serial.println(F("[MEASURE] Queue full: the oldest sample was dropped"));
     }
 
     vTaskDelayUntil(&ultimo, pdMS_TO_TICKS(2000));
@@ -127,8 +127,8 @@ void tareaMedicion(void *p) {
 }
 
 // ---------------------------------------------------------------------------
-// TAREA B - Transporte. Reconecta, publica y escucha ordenes.
-// Vive en el Nucleo 0 junto al stack de WiFi.
+// TASK B - Transport. Reconnects, publishes and listens for commands.
+// It lives on Core 0 next to the WiFi stack.
 // ---------------------------------------------------------------------------
 void tareaTransporte(void *p) {
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
@@ -137,29 +137,29 @@ void tareaTransporte(void *p) {
 
   for (;;) {
     if (WiFi.status() != WL_CONNECTED) {
-      Serial.println(F("[RED] Reconectando WiFi..."));
+      Serial.println(F("[NET] Reconnecting WiFi..."));
       WiFi.begin(WIFI_SSID, WIFI_PASS, WIFI_CANAL);
       vTaskDelay(pdMS_TO_TICKS(1000));
       continue;
     }
 
     if (!mqtt.connected()) {
-      Serial.println(F("[RED] Conectando al broker..."));
-      // Testamento (LWT): si este nodo se cae, el broker publicara solo
-      // "offline" en el topico de estado, con la bandera de retenido activa.
+      Serial.println(F("[NET] Connecting to the broker..."));
+      // Last will (LWT): if this node goes down, the broker will publish
+      // "offline" on the state topic by itself, with the retained flag set.
       bool ok = mqtt.connect(NODO_ID, NULL, NULL,
                              TOPICO_ESTADO, 1, true, "offline");
       if (ok) {
-        mqtt.publish(TOPICO_ESTADO, "online", true);   // retenido
+        mqtt.publish(TOPICO_ESTADO, "online", true);   // retained
         mqtt.subscribe(TOPICO_ORDENES);
-        Serial.println(F("[RED] Conectado. Suscrito a ordenes."));
+        Serial.println(F("[NET] Connected. Subscribed to commands."));
       } else {
         vTaskDelay(pdMS_TO_TICKS(2000));
         continue;
       }
     }
 
-    mqtt.loop();   // atiende los mensajes entrantes
+    mqtt.loop();   // handles incoming messages
 
     Lectura l;
     if (xQueueReceive(colaEnvio, &l, pdMS_TO_TICKS(500)) == pdTRUE) {
@@ -170,7 +170,7 @@ void tareaTransporte(void *p) {
                NODO_ID, NODO_CARGA, l.secuencia, l.msLocal, l.watts,
                cargaHabilitada ? "true" : "false");
       mqtt.publish(TOPICO_DATOS, json);
-      Serial.printf("[ENVIO] %s\n", json);
+      Serial.printf("[SEND] %s\n", json);
     }
   }
 }
@@ -181,12 +181,12 @@ void setup() {
   pinMode(PIN_LED, OUTPUT);
   digitalWrite(PIN_LED, HIGH);
 
-  Serial.printf("\nEJEMPLO 5 - Nodo distribuido \"%s\" (%s)\n",
+  Serial.printf("\nEXAMPLE 5 - Distributed node \"%s\" (%s)\n",
                 NODO_ID, NODO_CARGA);
 
   colaEnvio = xQueueCreate(20, sizeof(Lectura));
   if (!colaEnvio) {
-    Serial.println(F("ERROR: no se pudo crear la cola"));
+    Serial.println(F("ERROR: could not create the queue"));
     while (true) delay(1000);
   }
 
